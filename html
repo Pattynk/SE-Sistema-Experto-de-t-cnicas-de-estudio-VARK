@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Experto JAI — Recomendador de Técnicas de Estudio</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e3a8a;
+            --secondary: #0d9488;
+            --accent: #d97706;
+            --purple: #7c3aed;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.65;
+        }
+        /* Navegación superior fija */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 1.25rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        }
+        nav a {
+            text-decoration: none;
+            color: var(--text);
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        nav a:hover {
+            background: #eff6ff;
+            color: var(--primary);
+        }
+        /* Encabezado */
+        header {
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary), var(--secondary));
+            color: white;
+            padding: 3.5rem 1.5rem;
+            text-align: center;
+        }
+        .badge-header {
+            display: inline-block;
+            background: rgba(255,255,255,0.18);
+            padding: 0.35rem 1rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+        }
+        header h1 {
+            font-size: 2.35rem;
+            margin-bottom: 0.6rem;
+            letter-spacing: -0.02em;
+        }
+        header p {
+            max-width: 740px;
+            margin: 0 auto;
+            font-size: 1.12rem;
+            opacity: 0.95;
+        }
+        main {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 2.5rem 1.5rem 4rem;
+        }
+        section {
+            margin-bottom: 3.5rem;
+            scroll-margin-top: 4.5rem;
+        }
+        h2 {
+            font-size: 1.7rem;
+            color: var(--primary-dark);
+            margin-bottom: 0.4rem;
+        }
+        .section-subtitle {
+            color: var(--muted);
+            margin-bottom: 1.6rem;
+            font-size: 1.04rem;
+        }
+
+        /* Flujo de 4 pasos */
+        .flow-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+            gap: 1.25rem;
+        }
+        .flow-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-top: 4px solid var(--primary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+        .flow-card:nth-child(2) { border-top-color: var(--secondary); }
+        .flow-card:nth-child(3) { border-top-color: var(--accent); }
+        .flow-card:nth-child(4) { border-top-color: var(--purple); }
+        .step-num {
+            display: inline-block;
+            background: #eff6ff;
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 0.78rem;
+            padding: 0.2rem 0.65rem;
+            border-radius: 6px;
+            margin-bottom: 0.75rem;
+        }
+        .flow-card h3 {
+            font-size: 1.15rem;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Módulos del sistema */
+        .modules-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(315px, 1fr));
+            gap: 1.25rem;
+        }
+        .module-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.4rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 0.65rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+        }
+        .module-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .module-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        .module-role {
+            font-size: 0.78rem;
+            background: #f1f5f9;
+            color: var(--muted);
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-family: monospace;
+        }
+        .analogy {
+            background: #f0fdf4;
+            border-left: 3px solid var(--secondary);
+            padding: 0.65rem 0.85rem;
+            font-size: 0.92rem;
+            color: #166534;
+            border-radius: 0 6px 6px 0;
+        }
+
+        /* Algoritmo visual */
+        .algo-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 2rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+        }
+        .algo-box h3 {
+            color: var(--primary-dark);
+            margin-bottom: 0.4rem;
+            font-size: 1.25rem;
+        }
+        .algo-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .algo-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            background: #f8fafc;
+            padding: 1.1rem 1.25rem;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+        .algo-icon {
+            background: var(--primary);
+            color: white;
+            font-weight: bold;
+            min-width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            flex-shrink: 0;
+        }
+
+        /* Filtros de Reglas */
+        .filter-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1.4rem;
+        }
+        .filter-btn {
+            border: 1px solid var(--border);
+            background: var(--card);
+            padding: 0.55rem 1.05rem;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text);
+            transition: all 0.2s;
+        }
+        .filter-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Tarjetas de Reglas */
+        .rules-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(325px, 1fr));
+            gap: 1rem;
+        }
+        .rule-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.25rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .rule-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.06);
+        }
+        .rule-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        .rule-id {
+            font-weight: 800;
+            font-size: 0.9rem;
+            color: white;
+            background: var(--primary);
+            padding: 0.18rem 0.65rem;
+            border-radius: 6px;
+        }
+        .cat-tag {
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+        .cat-vark { background: #dbeafe; color: #1e40af; }
+        .cat-estilo { background: #ccfbf1; color: #115e59; }
+        .cat-evidencia { background: #fef3c7; color: #92400e; }
+        .cat-combinada { background: #f3e8ff; color: #6b21a8; }
+
+        .rule-logic {
+            font-size: 0.96rem;
+            margin-bottom: 0.65rem;
+        }
+        .if-label {
+            font-weight: 700;
+            color: var(--primary-dark);
+        }
+        .then-label {
+            font-weight: 700;
+            color: var(--secondary);
+        }
+        .rule-output {
+            background: #f8fafc;
+            border-top: 1px dashed var(--border);
+            padding-top: 0.65rem;
+            margin-top: 0.65rem;
+            font-size: 0.88rem;
+            color: var(--muted);
+        }
+
+        /* Hechos de dominio */
+        .facts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(295px, 1fr));
+            gap: 0.9rem;
+        }
+        .fact-item {
+            background: var(--card);
+            border-left: 4px solid var(--secondary);
+            padding: 0.95rem 1.15rem;
+            border-radius: 8px;
+            border-top: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            font-size: 0.94rem;
+        }
+        .fact-item strong {
+            color: var(--secondary);
+        }
+
+        /* Nota pedagógica */
+        .pedagogical-note {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            border-left: 5px solid var(--accent);
+            border-radius: 10px;
+            padding: 1.4rem;
+            margin-top: 1.8rem;
+        }
+        .pedagogical-note h3 {
+            color: #92400e;
+            margin-bottom: 0.4rem;
+            font-size: 1.1rem;
+        }
+
+        /* Simulador Interactivo */
+        .sim-box {
+            background: var(--card);
+            border: 2px solid #bfdbfe;
+            border-radius: 14px;
+            padding: 2rem;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.08);
+        }
+        .sim-question {
+            margin-bottom: 1.3rem;
+            padding-bottom: 1.1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        .sim-question p {
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+        .sim-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 0.5rem;
+        }
+        .sim-options label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            padding: 0.55rem 0.8rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.92rem;
+            transition: background 0.15s;
+        }
+        .sim-options label:hover {
+            background: #eff6ff;
+            border-color: #93c5fd;
+        }
+        .sim-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .btn-eval {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.6rem;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .btn-eval:hover { background: var(--primary-dark); }
+        .btn-demo {
+            background: #f1f5f9;
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 0.8rem 1.2rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .btn-demo:hover { background: #e2e8f0; }
+
+        .sim-result {
+            margin-top: 1.8rem;
+            background: #f0fdf4;
+            border: 1px solid #86efac;
+            border-radius: 12px;
+            padding: 1.5rem;
+            display: none;
+        }
+        .sim-result h3 {
+            color: #166534;
+            margin-bottom: 0.8rem;
+        }
+        .sim-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .sim-pill {
+            background: white;
+            border: 1px solid #bbf7d0;
+            padding: 0.3rem 0.75rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #15803d;
+        }
+        .sim-rec-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+            margin-top: 0.8rem;
+        }
+        .sim-rec-list li {
+            background: white;
+            padding: 0.9rem 1.1rem;
+            border-radius: 8px;
+            border-left: 4px solid var(--secondary);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .sim-rec-meta {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 0.25rem;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--muted);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="#vision">1. ¿Cómo funciona?</a>
+    <a href="#modulos">2. Sus 7 partes</a>
+    <a href="#algoritmo">3. ¿Cómo razona?</a>
+    <a href="#reglas">4. Las 19 Reglas</a>
+    <a href="#hechos">5. Base Científica</a>
+    <a href="#simulador">6. Probar en Vivo</a>
+</nav>
+
+<header>
+    <div class="badge-header">Inteligencia Artificial Simbólica • Programación Lógica</div>
+    <h1>Sistema Experto JAI: Recomendador de Técnicas de Estudio</h1>
+    <p>Explicación visual y sin tecnicismos sobre cómo este programa imita el criterio de un orientador educativo para recomendar estrategias de estudio personalizadas.</p>
+</header>
+
+<main>
+
+    <!-- SECCIÓN 1: VISIÓN GENERAL -->
+    <section id="vision">
+        <h2>1. ¿Qué hace el sistema en 4 pasos?</h2>
+        <p class="section-subtitle">Un Sistema Experto no sigue una receta rígida: separa lo que sabe (conocimiento pedagógico) de cómo piensa (razonamiento lógico).</p>
+        
+        <div class="flow-grid">
+            <div class="flow-card">
+                <span class="step-num">PASO 1 • ENTRADA</span>
+                <h3>Entrevista al Estudiante</h3>
+                <p>Realiza <strong>11 preguntas</strong>: 8 para identificar cómo prefiere aprender (modelo VARK) y 3 para conocer su situación real (¿tiene examen pronto?, ¿cuántos días tiene?, ¿cómo suele estudiar?).</p>
+            </div>
+            <div class="flow-card">
+                <span class="step-num">PASO 2 • MEMORIA</span>
+                <h3>Creación de Hechos</h3>
+                <p>Convierte las respuestas en afirmaciones concretas llamadas <strong>"hechos"</strong> (por ejemplo: <em>"tiene examen próximo"</em> o <em>"predomina lo visual"</em>) y los guarda en su memoria de trabajo.</p>
+            </div>
+            <div class="flow-card">
+                <span class="step-num">PASO 3 • RAZONAMIENTO</span>
+                <h3>Deducción Lógica</h3>
+                <p>El <strong>Motor de Inferencia</strong> revisa sus 19 reglas una y otra vez. Cuando se cumplen las condiciones de una regla, deduce una nueva conclusión y la usa para activar otras reglas.</p>
+            </div>
+            <div class="flow-card">
+                <span class="step-num">PASO 4 • SALIDA</span>
+                <h3>Plan Personalizado</h3>
+                <p>Traduce las conclusiones lógicas en consejos prácticos, sugiere recursos materiales, cita los estudios científicos que respaldan cada consejo y muestra una advertencia pedagógica.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECCIÓN 2: PARTES DEL SISTEMA -->
+    <section id="modulos">
+        <h2>2. Las 7 piezas del sistema (Sin lenguaje técnico)</h2>
+        <p class="section-subtitle">El programa está organizado como una consultoría educativa donde cada archivo representa un área especializada:</p>
+
+        <div class="modules-grid">
+            <div class="module-card">
+                <div>
+                    <div class="module-header">
+                        <span class="module-title">1. Director de Orquesta</span>
+                        <span class="module-role">main.py</span>
+                    </div>
+                    <p>Es el punto de arranque. Decide si el estudiante usará la ventana gráfica con botones o la versión de texto en consola, y coordina el orden de trabajo.</p>
+                </div>
+                <div class="analogy"><strong>En la vida real:</strong> El recepcionista que te recibe y te canaliza al consultorio adecuado.</div>
+            </div>
+
+            <div class="module-card">
+                <div>
+                    <div class="module-header">
+                        <span class="module-title">2. El Cuestionario</span>
+                        <span class="module-role">cuestionario.py</span>
+                    </div>
+                    <p>Guarda las 11 preguntas y sus opciones. No toma decisiones ni evalúa; solo sabe qué preguntar y qué valor representa cada opción.</p>
+                </div>
+                <div class="analogy"><strong>En la vida real:</strong> El cuestionario impreso que llenas en la sala de espera.</div>
+            </div>
+
+            <div class="module-card">
+                <div>
+                    <div class="module-header">
+                        <span class="module-title">3. Enciclopedia Pedagógica</span>
+                        <span class="module-role">hechos.py</span>
+                    </div>
+                    <p>Almacena 10 verdades científicas fijas (F1 a F10) extraídas de investigaciones educativas (qué recursos sirven para cada estilo y qué hábitos son ineficaces).</p>
+                </div>
+                <div class="analogy"><strong>En la vida real:</strong> Los libros científicos en el estante del especialista.</div>
+            </div>
+
+            <div class="module-card">
+                <div>
+                    <div class="module-header">
+                        <span class="module-title">4. El Criterio y las Reglas</span>
+                        <span class="module-role">base_conocimiento.py</span>
+                    </div>
+                    <p>Contiene las <strong>19 reglas SI–ENTONCES</strong>, los consejos redactados en lenguaje amigable y las referencias bibliográficas (VARK, Dunlosky, Pashler).</p>
+                </div>
+                <div class="analogy"><strong>En la vida real:</strong> La experiencia y el criterio profesional del orientador educativo.</div>
+            </div>
+
+            <div class="module-card">
+                <div>
+                    <div class="module-header">
+                        <span class="module-title">5. El Detective Lógico</span>
+                        <span class="module-role">motor_inferencia.py</span>
+                    </div>
+                    <p>Suma los puntos, detecta empates, registra los hechos del usuario y aplica el algoritmo de <strong>encadenamiento hacia adelante</strong> para disparar las reglas que aplican.</p>
+                </div>
+                <div class="analogy"><strong>En la vida real:</strong> El razonamiento mental que conecta las pistas para dar un diagnóstico.</div>
+            </div>
+
+            <div class="module-card">
+                <div>
+                    <div class="module-header">
+                        <span class="module-title">6. Redactor del Informe</span>
+                        <span class="module-role">salida.py</span>
+                    </div>
+                    <p>Reúne los puntajes, el perfil detectado, los recursos sugeridos y las recomendaciones deducidas para entregar un reporte claro y ordenado.</p>
+                </div>
+                <div class="analogy"><strong>En la vida real:</strong> La hoja de recomendaciones personalizadas que te llevas a casa.</div>
+            </div>
+
+            <div class="module-card">
+                <div>
+                    <div class="module-header">
+                        <span class="module-title">7. Ventana Visual</span>
+                        <span class="module-role">interfaz.py</span>
+                    </div>
+                    <p>Construye la pantalla amigable con barra de progreso, opciones clicables y botones para avanzar, regresar a corregir una respuesta o reiniciar.</p>
+                </div>
+                <div class="analogy"><strong>En la vida real:</strong> La pantalla táctil interactiva con la que conversa el estudiante.</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECCIÓN 3: ALGORITMOS EXPLICADOS -->
+    <section id="algoritmo">
+        <h2>3. ¿Cómo "piensa" el algoritmo?</h2>
+        <p class="section-subtitle">Detrás de escena, el sistema utiliza dos procesos lógicos muy fáciles de entender:</p>
+
+        <div class="algo-box">
+            <h3>A. Conteo de Puntos y Detección Inteligente de Empates</h3>
+            <p>Las primeras 8 preguntas suman 1 punto a <strong>Visual, Auditivo, Lectura/Escritura o Kinestésico</strong>. Al terminar el cuestionario:</p>
+            <div class="algo-steps">
+                <div class="algo-step">
+                    <div class="algo-icon">1</div>
+                    <div><strong>Ganador único:</strong> Si una modalidad tiene más puntos que todas las demás, el sistema registra que esa modalidad predomina (por ejemplo, <em>predomina_visual</em>).</div>
+                </div>
+                <div class="algo-step">
+                    <div class="algo-icon">2</div>
+                    <div><strong>¿Qué pasa si hay empate?</strong> Si dos o más estilos empatan en el puntaje máximo (por ejemplo, 3 puntos en Visual y 3 en Auditivo), el sistema activa ambos estilos <strong>y además</strong> enciende la señal <em>"hay_empate"</em>, diagnosticando un <strong>Perfil Multimodal</strong>.</div>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 2rem;">B. Encadenamiento hacia Adelante (Forward Chaining)</h3>
+            <p>Es el método clásico de Inteligencia Artificial que permite al sistema deducir conclusiones en cadena:</p>
+            <div class="algo-steps">
+                <div class="algo-step">
+                    <div class="algo-icon">↻</div>
+                    <div><strong>Revisión por rondas:</strong> El motor lee las 19 reglas de arriba hacia abajo. Cada vez que se cumplen las condiciones de una regla, la marca como cumplida y <strong>guarda su conclusión como un hecho nuevo</strong> en la memoria.</div>
+                </div>
+                <div class="algo-step">
+                    <div class="algo-icon">⛓</div>
+                    <div><strong>Efecto dominó:</strong> Como aparecieron hechos nuevos, el motor vuelve a dar otra vuelta completa. Por ejemplo, en la primera ronda la <strong>Regla R1</strong> deduce <em>"preferencia_visual"</em>; en la segunda ronda, ese hecho nuevo sirve para disparar la <strong>Regla R6</strong> (<em>mapas conceptuales</em>) y también la <strong>Regla R16</strong> (<em>mapa de memoria</em>) si hay examen próximo. El proceso termina cuando da una vuelta entera sin descubrir nada nuevo.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECCIÓN 4: LAS 19 REGLAS -->
+    <section id="reglas">
+        <h2>4. Catálogo Completo: Las 19 Reglas del Sistema</h2>
+        <p class="section-subtitle">Estas son todas las reglas SI–ENTONCES almacenadas en la Base de Conocimiento. Puedes filtrarlas por grupo durante tu presentación:</p>
+
+        <div class="filter-bar">
+            <button class="filter-btn active" onclick="filtrarReglas('todas', this)">Todas (19)</button>
+            <button class="filter-btn" onclick="filtrarReglas('vark', this)">1. Diagnóstico de Perfil (R1–R5)</button>
+            <button class="filter-btn" onclick="filtrarReglas('estilo', this)">2. Por Estilo VARK (R6–R10)</button>
+            <button class="filter-btn" onclick="filtrarReglas('evidencia', this)">3. Basadas en Evidencia (R11–R14)</button>
+            <button class="filter-btn" onclick="filtrarReglas('combinada', this)">4. Reglas Combinadas (R15–R19)</button>
+        </div>
+
+        <div class="rules-container">
+            <!-- Grupo 1: Preferencias -->
+            <div class="rule-card" data-cat="vark">
+                <div class="rule-top"><span class="rule-id">Regla R1</span><span class="cat-tag cat-vark">Diagnóstico</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> predomina el puntaje Visual<br><span class="then-label">ENTONCES</span> el perfil tiene <strong>Preferencia Visual</strong>.</div>
+                <div class="rule-output">Deducción interna que habilita las reglas R6 y R16.</div>
+            </div>
+
+            <div class="rule-card" data-cat="vark">
+                <div class="rule-top"><span class="rule-id">Regla R2</span><span class="cat-tag cat-vark">Diagnóstico</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> predomina el puntaje Auditivo<br><span class="then-label">ENTONCES</span> el perfil tiene <strong>Preferencia Auditiva</strong>.</div>
+                <div class="rule-output">Deducción interna que habilita las reglas R7 y R17.</div>
+            </div>
+
+            <div class="rule-card" data-cat="vark">
+                <div class="rule-top"><span class="rule-id">Regla R3</span><span class="cat-tag cat-vark">Diagnóstico</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> predomina el puntaje Kinestésico<br><span class="then-label">ENTONCES</span> el perfil tiene <strong>Preferencia Kinestésica</strong>.</div>
+                <div class="rule-output">Deducción interna que habilita las reglas R8 y R15.</div>
+            </div>
+
+            <div class="rule-card" data-cat="vark">
+                <div class="rule-top"><span class="rule-id">Regla R4</span><span class="cat-tag cat-vark">Diagnóstico</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> predomina el puntaje Lectura/Escritura<br><span class="then-label">ENTONCES</span> el perfil tiene <strong>Preferencia Lectura/Escritura</strong>.</div>
+                <div class="rule-output">Deducción interna que habilita las reglas R9, R18 y R19.</div>
+            </div>
+
+            <div class="rule-card" data-cat="vark">
+                <div class="rule-top"><span class="rule-id">Regla R5</span><span class="cat-tag cat-vark">Diagnóstico</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> hay un empate en el puntaje máximo<br><span class="then-label">ENTONCES</span> se diagnostica <strong>Perfil Multimodal</strong>.</div>
+                <div class="rule-output">Deducción interna que habilita la regla R10 (además de los estilos empatados).</div>
+            </div>
+
+            <!-- Grupo 2: Recomendaciones por Estilo -->
+            <div class="rule-card" data-cat="estilo">
+                <div class="rule-top"><span class="rule-id">Regla R6</span><span class="cat-tag cat-estilo">Por Estilo</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> tiene Preferencia Visual<br><span class="then-label">ENTONCES</span> recomendar <strong>Organizadores Gráficos</strong>.</div>
+                <div class="rule-output">"Usa organizadores gráficos: mapas conceptuales, diagramas y esquemas de colores." (Fuente: VARK)</div>
+            </div>
+
+            <div class="rule-card" data-cat="estilo">
+                <div class="rule-top"><span class="rule-id">Regla R7</span><span class="cat-tag cat-estilo">Por Estilo</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> tiene Preferencia Auditiva<br><span class="then-label">ENTONCES</span> recomendar <strong>Explicar en Voz Alta</strong>.</div>
+                <div class="rule-output">"Explica los contenidos en voz alta o estudia conversando con un compañero." (Fuente: VARK)</div>
+            </div>
+
+            <div class="rule-card" data-cat="estilo">
+                <div class="rule-top"><span class="rule-id">Regla R8</span><span class="cat-tag cat-estilo">Por Estilo</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> tiene Preferencia Kinestésica<br><span class="then-label">ENTONCES</span> recomendar <strong>Ejercicios Prácticos</strong>.</div>
+                <div class="rule-output">"Realiza ejercicios y actividades prácticas relacionadas con el tema." (Fuente: VARK)</div>
+            </div>
+
+            <div class="rule-card" data-cat="estilo">
+                <div class="rule-top"><span class="rule-id">Regla R9</span><span class="cat-tag cat-estilo">Por Estilo</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> tiene Preferencia Lectura/Escritura<br><span class="then-label">ENTONCES</span> recomendar <strong>Notas Escritas</strong>.</div>
+                <div class="rule-output">"Reescribe tus apuntes con tus propias palabras: elabora glosarios, listas y definiciones, y apóyate en libros y textos." (Fuente: VARK)</div>
+            </div>
+
+            <div class="rule-card" data-cat="estilo">
+                <div class="rule-top"><span class="rule-id">Regla R10</span><span class="cat-tag cat-estilo">Por Estilo</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> tiene Perfil Multimodal<br><span class="then-label">ENTONCES</span> recomendar <strong>Combinar Estrategias</strong>.</div>
+                <div class="rule-output">"Tu perfil es mixto: combina esquemas, explicación oral y práctica según el tema." (Fuentes: VARK; Pashler et al., 2008)</div>
+            </div>
+
+            <!-- Grupo 3: Evidencia Científica (Contexto) -->
+            <div class="rule-card" data-cat="evidencia">
+                <div class="rule-top"><span class="rule-id">Regla R11</span><span class="cat-tag cat-evidencia">Evidencia</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> tiene un examen próximo<br><span class="then-label">ENTONCES</span> recomendar <strong>Pruebas de Práctica</strong>.</div>
+                <div class="rule-output">"Haz cuestionarios y pruebas de práctica para repasar antes del examen." (Fuente: Dunlosky et al., 2013)</div>
+            </div>
+
+            <div class="rule-card" data-cat="evidencia">
+                <div class="rule-top"><span class="rule-id">Regla R12</span><span class="cat-tag cat-evidencia">Evidencia</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> dispone de 3 días o más para estudiar<br><span class="then-label">ENTONCES</span> recomendar <strong>Estudio Distribuido</strong>.</div>
+                <div class="rule-output">"Reparte tu estudio en varias sesiones en distintos días en lugar de una sola larga." (Fuente: Dunlosky et al., 2013)</div>
+            </div>
+
+            <div class="rule-card" data-cat="evidencia">
+                <div class="rule-top"><span class="rule-id">Regla R13</span><span class="cat-tag cat-evidencia">Evidencia</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> su hábito es solo releer y subrayar<br><span class="then-label">ENTONCES</span> advertir <strong>Evitar Solo Releer</strong>.</div>
+                <div class="rule-output">"Evita depender solo de releer y subrayar: por sí solos no suelen ser suficientes." (Fuente: Dunlosky et al., 2013)</div>
+            </div>
+
+            <div class="rule-card" data-cat="evidencia">
+                <div class="rule-top"><span class="rule-id">Regla R14</span><span class="cat-tag cat-evidencia">Evidencia</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> su hábito es solo releer y subrayar<br><span class="then-label">ENTONCES</span> recomendar <strong>Autoexplicación</strong>.</div>
+                <div class="rule-output">"Practica la autoexplicación: explica con tus palabras cada concepto y procedimiento." (Fuente: Dunlosky et al., 2013)</div>
+            </div>
+
+            <!-- Grupo 4: Reglas Combinadas -->
+            <div class="rule-card" data-cat="combinada">
+                <div class="rule-top"><span class="rule-id">Regla R15</span><span class="cat-tag cat-combinada">Combinada</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> es Kinestésico <strong>Y</strong> tiene examen próximo<br><span class="then-label">ENTONCES</span> recomendar <strong>Ejercicios con Pruebas</strong>.</div>
+                <div class="rule-output">"Combina tu preferencia práctica con pruebas: resuelve ejercicios de exámenes anteriores." (Fuentes: VARK; Dunlosky et al., 2013)</div>
+            </div>
+
+            <div class="rule-card" data-cat="combinada">
+                <div class="rule-top"><span class="rule-id">Regla R16</span><span class="cat-tag cat-combinada">Combinada</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> es Visual <strong>Y</strong> tiene examen próximo<br><span class="then-label">ENTONCES</span> recomendar <strong>Mapa de Memoria</strong>.</div>
+                <div class="rule-output">"Dibuja de memoria un mapa conceptual del tema y compáralo con tus apuntes." (Fuentes: VARK; Dunlosky et al., 2013)</div>
+            </div>
+
+            <div class="rule-card" data-cat="combinada">
+                <div class="rule-top"><span class="rule-id">Regla R17</span><span class="cat-tag cat-combinada">Combinada</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> es Auditivo <strong>Y</strong> tiene examen próximo<br><span class="then-label">ENTONCES</span> recomendar <strong>Autoexplicación Oral</strong>.</div>
+                <div class="rule-output">"Graba o cuenta en voz alta el tema como si lo enseñaras y revisa qué te falta." (Fuentes: VARK; Dunlosky et al., 2013)</div>
+            </div>
+
+            <div class="rule-card" data-cat="combinada">
+                <div class="rule-top"><span class="rule-id">Regla R18</span><span class="cat-tag cat-combinada">Combinada</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> es Lectura/Escritura <strong>Y</strong> tiene examen próximo<br><span class="then-label">ENTONCES</span> recomendar <strong>Preguntas Escritas</strong>.</div>
+                <div class="rule-output">"Redacta tus propias preguntas del tema, respóndelas por escrito sin mirar los apuntes y luego corrígelas." (Fuentes: VARK; Dunlosky et al., 2013)</div>
+            </div>
+
+            <div class="rule-card" data-cat="combinada">
+                <div class="rule-top"><span class="rule-id">Regla R19</span><span class="cat-tag cat-combinada">Combinada</span></div>
+                <div class="rule-logic"><span class="if-label">SI</span> es Lectura/Escritura <strong>Y</strong> solo relee/subraya<br><span class="then-label">ENTONCES</span> recomendar <strong>Autoexplicación Escrita</strong>.</div>
+                <div class="rule-output">"En lugar de solo releer, escribe con tus palabras qué significa cada párrafo y por qué funciona." (Fuentes: VARK; Dunlosky et al., 2013)</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECCIÓN 5: HECHOS DE DOMINIO -->
+    <section id="hechos">
+        <h2>5. Los 10 Hechos Base del Dominio (F1 a F10)</h2>
+        <p class="section-subtitle">Además de las reglas, el programa guarda 10 verdades pedagógicas fijas para asociar recursos materiales y fundamentar sus consejos:</p>
+
+        <div class="facts-grid">
+            <div class="fact-item"><strong>F1:</strong> El modelo VARK clasifica las preferencias en visual, auditiva, lectura/escritura y kinestésica.</div>
+            <div class="fact-item"><strong>F2:</strong> La preferencia <em>Visual</em> se relaciona con diagramas, esquemas y representaciones gráficas.</div>
+            <div class="fact-item"><strong>F3:</strong> La preferencia <em>Auditiva</em> se relaciona con escuchar explicaciones y conversar sobre los temas.</div>
+            <div class="fact-item"><strong>F4:</strong> La preferencia <em>Kinestésica</em> se relaciona con actividades prácticas, experiencias y ejemplos.</div>
+            <div class="fact-item"><strong>F5:</strong> La modalidad <em>Lectura/Escritura</em> se relaciona con palabras y textos.</div>
+            <div class="fact-item"><strong>F6:</strong> No hay evidencia suficiente de que adaptar la enseñanza a un solo estilo garantice mejores resultados.</div>
+            <div class="fact-item"><strong>F7:</strong> Las pruebas de práctica ayudan a recordar y reforzar conocimientos.</div>
+            <div class="fact-item"><strong>F8:</strong> El estudio distribuido en varias sesiones es útil para mejorar el aprendizaje.</div>
+            <div class="fact-item"><strong>F9:</strong> La autoexplicación consiste en explicar con palabras propias conceptos y procedimientos.</div>
+            <div class="fact-item"><strong>F10:</strong> Releer y subrayar no siempre es suficiente para lograr un aprendizaje efectivo.</div>
+        </div>
+
+        <div class="pedagogical-note">
+            <h3>Valor Agregado: Responsabilidad Científica</h3>
+            <p>Un punto excelente para destacar en tu exposición es que el sistema <strong>no encasilla al estudiante</strong>. Apoyándose en el hecho <strong>F6</strong> y en la investigación de <em>Pashler et al. (2008)</em>, al final de cada evaluación advierte que el estilo VARK es solo una orientación, y lo combina con técnicas de aprendizaje activo respaldadas por <em>Dunlosky et al. (2013)</em>.</p>
+        </div>
+    </section>
+
+    <!-- SECCIÓN 6: SIMULADOR INTERACTIVO EN VIVO -->
+    <section id="simulador">
+        <h2>6. Demostración Interactiva en Vivo</h2>
+        <p class="section-subtitle">Prueba aquí mismo el motor de inferencia exacto del proyecto sin necesidad de abrir Python:</p>
+
+        <div class="sim-box">
+            <div id="sim-form"></div>
+
+            <div class="sim-actions">
+                <button class="btn-eval" onclick="ejecutarSimulacion()">Ejecutar Motor de Inferencia</button>
+                <button class="btn-demo" onclick="llenarEjemplo()">Llenar ejemplo rápido (Visual + Examen)</button>
+            </div>
+
+            <div class="sim-result" id="sim-result">
+                <h3>Diagnóstico del Sistema Experto</h3>
+                <div class="sim-pills" id="sim-puntajes"></div>
+                <p id="sim-perfil" style="font-weight: 700; margin-bottom: 0.4rem;"></p>
+                <p id="sim-reglas-disparadas" style="font-size: 0.9rem; color: #166534; margin-bottom: 0.8rem;"></p>
+                <strong>Recomendaciones generadas:</strong>
+                <ul class="sim-rec-list" id="sim-recomendaciones"></ul>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    Sistema Experto de Técnicas de Estudio (JAI) • Instituto Tecnológico de Ensenada — Programación Lógica
+</footer>
+
+<script>
+    // Filtro de tarjetas de reglas
+    function filtrarReglas(categoria, boton) {
+        document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+        boton.classList.add('active');
+
+        document.querySelectorAll('.rule-card').forEach(tarjeta => {
+            tarjeta.style.display = (categoria === 'todas' || tarjeta.getAttribute('data-cat') === categoria)
+                ? 'block' : 'none';
+        });
+    }
+
+    // Datos exactos de cuestionario.py
+    const PREGUNTAS = [
+        { tipo: "estilo", texto: "1. Cuando tienes que aprender un tema nuevo, prefieres:", opciones: [
+            ["Ver diagramas, esquemas o mapas conceptuales", "visual"],
+            ["Escuchar la explicación de alguien", "auditivo"],
+            ["Leer un texto o artículo sobre el tema", "lectoescritura"],
+            ["Probarlo con ejercicios o ejemplos prácticos", "kinestesico"]
+        ]},
+        { tipo: "estilo", texto: "2. Para recordar información, normalmente:", opciones: [
+            ["Imagino cómo se veía en mi cuaderno o en la pizarra", "visual"],
+            ["Me la repito en voz alta o la converso con alguien", "auditivo"],
+            ["Recuerdo lo que escribí o leí sobre el tema", "lectoescritura"],
+            ["Recuerdo lo que hice al practicarla", "kinestesico"]
+        ]},
+        { tipo: "estilo", texto: "3. Si no entiendes un concepto, lo que más te ayuda es:", opciones: [
+            ["Que me lo dibujen o me lo muestren en una gráfica", "visual"],
+            ["Que me lo expliquen hablando", "auditivo"],
+            ["Leer su definición o una explicación por escrito", "lectoescritura"],
+            ["Resolver un problema donde se use", "kinestesico"]
+        ]},
+        { tipo: "estilo", texto: "4. En una clase te sientes más cómodo cuando:", opciones: [
+            ["Hay presentaciones con imágenes y esquemas", "visual"],
+            ["Se permite preguntar y debatir los temas", "auditivo"],
+            ["Se entregan lecturas o apuntes para leer y tomar notas", "lectoescritura"],
+            ["Hay laboratorios o actividades prácticas", "kinestesico"]
+        ]},
+        { tipo: "estilo", texto: "5. Al preparar apuntes prefieres:", opciones: [
+            ["Usar colores, flechas y cuadros", "visual"],
+            ["Grabar la clase o estudiar con un compañero", "auditivo"],
+            ["Escribir listas, definiciones y párrafos completos", "lectoescritura"],
+            ["Hacer ejemplos y ejercicios resueltos", "kinestesico"]
+        ]},
+        { tipo: "estilo", texto: "6. Cuando armas algo nuevo (un mueble, un programa):", opciones: [
+            ["Miro primero el diagrama o las imágenes del instructivo", "visual"],
+            ["Pido que alguien me explique los pasos", "auditivo"],
+            ["Leo con calma el manual o la documentación", "lectoescritura"],
+            ["Empiezo a armarlo y aprendo sobre la marcha", "kinestesico"]
+        ]},
+        { tipo: "estilo", texto: "7. Para entregar un trabajo o presentar un tema, prefieres:", opciones: [
+            ["Hacer una infografía o una presentación visual", "visual"],
+            ["Exponerlo hablando frente a otras personas", "auditivo"],
+            ["Redactar un informe o ensayo", "lectoescritura"],
+            ["Mostrar una demostración o un prototipo funcionando", "kinestesico"]
+        ]},
+        { tipo: "estilo", texto: "8. Si tienes que buscar información, lo que más usas es:", opciones: [
+            ["Imágenes, gráficos o videos con esquemas", "visual"],
+            ["Podcasts, audios o preguntar a alguien que sepa", "auditivo"],
+            ["Artículos, libros o páginas con texto", "lectoescritura"],
+            ["Tutoriales donde se haga el ejemplo paso a paso", "kinestesico"]
+        ]},
+        { tipo: "contexto", texto: "9. ¿Tienes un examen próximo para el cual necesitas repasar?", opciones: [
+            ["Sí", "examen_proximo"],
+            ["No", "none"]
+        ]},
+        { tipo: "contexto", texto: "10. ¿Cuántos días tienes disponibles para estudiar?", opciones: [
+            ["Hoy o mañana (1 a 2 días)", "none"],
+            ["Tres días o más", "varios_dias"]
+        ]},
+        { tipo: "contexto", texto: "11. ¿Cómo sueles estudiar normalmente?", opciones: [
+            ["Releo y subrayo mis apuntes", "habito_releer_subrayar"],
+            ["Hago preguntas, ejercicios o resúmenes con mis palabras", "none"]
+        ]}
+    ];
+
+    // Reglas y textos exactos de base_conocimiento.py
+    const REGLAS = [
+        ["R1", "preferencia_visual", ["predomina_visual"]],
+        ["R2", "preferencia_auditiva", ["predomina_auditivo"]],
+        ["R3", "preferencia_kinestesica", ["predomina_kinestesico"]],
+        ["R4", "preferencia_lectoescritura", ["predomina_lectoescritura"]],
+        ["R5", "perfil_multimodal", ["hay_empate"]],
+        ["R6", "rec_organizadores_graficos", ["preferencia_visual"]],
+        ["R7", "rec_explicar_en_voz_alta", ["preferencia_auditiva"]],
+        ["R8", "rec_ejercicios_practicos", ["preferencia_kinestesica"]],
+        ["R9", "rec_notas_escritas", ["preferencia_lectoescritura"]],
+        ["R10", "rec_combinar_estrategias", ["perfil_multimodal"]],
+        ["R11", "rec_pruebas_de_practica", ["examen_proximo"]],
+        ["R12", "rec_estudio_distribuido", ["varios_dias"]],
+        ["R13", "rec_evitar_solo_releer", ["habito_releer_subrayar"]],
+        ["R14", "rec_autoexplicacion", ["habito_releer_subrayar"]],
+        ["R15", "rec_ejercicios_con_pruebas", ["preferencia_kinestesica", "examen_proximo"]],
+        ["R16", "rec_mapa_de_memoria", ["preferencia_visual", "examen_proximo"]],
+        ["R17", "rec_autoexplicacion_oral", ["preferencia_auditiva", "examen_proximo"]],
+        ["R18", "rec_preguntas_escritas", ["preferencia_lectoescritura", "examen_proximo"]],
+        ["R19", "rec_autoexplicacion_escrita", ["preferencia_lectoescritura", "habito_releer_subrayar"]]
+    ];
+
+    const TEXTOS = {
+        rec_organizadores_graficos: ["Usa organizadores gráficos: mapas conceptuales, diagramas y esquemas de colores.", "VARK", "Regla R6"],
+        rec_explicar_en_voz_alta: ["Explica los contenidos en voz alta o estudia conversando con un compañero.", "VARK", "Regla R7"],
+        rec_ejercicios_practicos: ["Realiza ejercicios y actividades prácticas relacionadas con el tema.", "VARK", "Regla R8"],
+        rec_notas_escritas: ["Reescribe tus apuntes con tus propias palabras: elabora glosarios, listas y definiciones, y apóyate en libros y textos.", "VARK", "Regla R9"],
+        rec_combinar_estrategias: ["Tu perfil es mixto: combina esquemas, explicación oral y práctica según el tema.", "VARK; Pashler et al. (2008)", "Regla R10"],
+        rec_pruebas_de_practica: ["Haz cuestionarios y pruebas de práctica para repasar antes del examen.", "Dunlosky et al. (2013)", "Regla R11"],
+        rec_estudio_distribuido: ["Reparte tu estudio en varias sesiones en distintos días en lugar de una sola larga.", "Dunlosky et al. (2013)", "Regla R12"],
+        rec_evitar_solo_releer: ["Evita depender solo de releer y subrayar: por sí solos no suelen ser suficientes.", "Dunlosky et al. (2013)", "Regla R13"],
+        rec_autoexplicacion: ["Practica la autoexplicación: explica con tus palabras cada concepto y procedimiento.", "Dunlosky et al. (2013)", "Regla R14"],
+        rec_ejercicios_con_pruebas: ["Combina tu preferencia práctica con pruebas: resuelve ejercicios de exámenes anteriores.", "VARK; Dunlosky et al. (2013)", "Regla R15"],
+        rec_mapa_de_memoria: ["Dibuja de memoria un mapa conceptual del tema y compáralo con tus apuntes.", "VARK; Dunlosky et al. (2013)", "Regla R16"],
+        rec_autoexplicacion_oral: ["Graba o cuenta en voz alta el tema como si lo enseñaras y revisa qué te falta.", "VARK; Dunlosky et al. (2013)", "Regla R17"],
+        rec_preguntas_escritas: ["Redacta tus propias preguntas del tema, respóndelas por escrito sin mirar los apuntes y luego corrígelas.", "VARK; Dunlosky et al. (2013)", "Regla R18"],
+        rec_autoexplicacion_escrita: ["En lugar de solo releer, escribe con tus palabras qué significa cada párrafo y por qué funciona.", "VARK; Dunlosky et al. (2013)", "Regla R19"]
+    };
+
+    // Dibujar preguntas en el simulador
+    const formDiv = document.getElementById("sim-form");
+    PREGUNTAS.forEach((preg, idx) => {
+        const block = document.createElement("div");
+        block.className = "sim-question";
+        let html = `<p>${preg.texto}</p><div class="sim-options">`;
+        preg.opciones.forEach((op, opIdx) => {
+            html += `<label><input type="radio" name="q${idx}" value="${op[1]}"> ${op[0]}</label>`;
+        });
+        html += `</div>`;
+        block.innerHTML = html;
+        formDiv.appendChild(block);
+    });
+
+    function llenarEjemplo() {
+        // Marca visual en las primeras 5, kinestésico en 3, y contexto examen + varios días + releer
+        const ejemplo = ["visual","visual","visual","visual","visual","kinestesico","kinestesico","kinestesico","examen_proximo","varios_dias","habito_releer_subrayar"];
+        ejemplo.forEach((val, idx) => {
+            const radios = document.getElementsByName(`q${idx}`);
+            for (let r of radios) {
+                if (r.value === val) r.checked = true;
+            }
+        });
+        ejecutarSimulacion();
+    }
+
+    function ejecutarSimulacion() {
+        const puntajes = { visual: 0, auditivo: 0, lectoescritura: 0, kinestesico: 0 };
+        const hechos = new Set();
+
+        for (let i = 0; i < PREGUNTAS.length; i++) {
+            const seleccionada = document.querySelector(`input[name="q${i}"]:checked`);
+            if (!seleccionada) {
+                alert(`Por favor responde la pregunta ${i + 1} antes de ejecutar.`);
+                return;
+            }
+            const val = seleccionada.value;
+            if (PREGUNTAS[i].tipo === "estilo") {
+                puntajes[val]++;
+            } else if (val !== "none") {
+                hechos.add(val);
+            }
+        }
+
+        // Generar hechos de preferencia
+        const max = Math.max(...Object.values(puntajes));
+        const ganadoras = Object.keys(puntajes).filter(m => puntajes[m] === max);
+        ganadoras.forEach(m => hechos.add(`predomina_${m}`));
+        if (ganadoras.length > 1) hechos.add("hay_empate");
+
+        // Motor de inferencia (encadenamiento hacia adelante)
+        const disparadas = [];
+        let hayCambios = true;
+        while (hayCambios) {
+            hayCambios = false;
+            for (const [id, conclusion, condiciones] of REGLAS) {
+                if (hechos.has(conclusion)) continue;
+                if (condiciones.every(c => hechos.has(c))) {
+                    hechos.add(conclusion);
+                    disparadas.push(id);
+                    hayCambios = true;
+                }
+            }
+        }
+
+        // Mostrar resultados
+        document.getElementById("sim-puntajes").innerHTML = `
+            <span class="sim-pill">Visual: ${puntajes.visual}</span>
+            <span class="sim-pill">Auditivo: ${puntajes.auditivo}</span>
+            <span class="sim-pill">Lectura/Escritura: ${puntajes.lectoescritura}</span>
+            <span class="sim-pill">Kinestésico: ${puntajes.kinestesico}</span>
+        `;
+
+        const nombresPref = {
+            preferencia_visual: "Visual",
+            preferencia_auditiva: "Auditiva",
+            preferencia_kinestesica: "Kinestésica",
+            preferencia_lectoescritura: "Lectura/Escritura"
+        };
+        const detectadas = Object.keys(nombresPref).filter(k => hechos.has(k)).map(k => nombresPref[k]);
+        document.getElementById("sim-perfil").textContent = hechos.has("hay_empate")
+            ? `Perfil detectado: Multimodal (${detectadas.join(" / ")})`
+            : `Preferencia predominante: ${detectadas.join(", ")}`;
+
+        document.getElementById("sim-reglas-disparadas").textContent =
+            `Reglas activadas en orden de deducción: ${disparadas.join(" → ")}`;
+
+        const ul = document.getElementById("sim-recomendaciones");
+        ul.innerHTML = "";
+        Object.keys(TEXTOS).forEach(clave => {
+            if (hechos.has(clave)) {
+                const [texto, fuente, regla] = TEXTOS[clave];
+                const li = document.createElement("li");
+                li.innerHTML = `${texto} <span class="sim-rec-meta">Activada por: <strong>${regla}</strong> • Fuente: ${fuente}</span>`;
+                ul.appendChild(li);
+            }
+        });
+
+        const resBox = document.getElementById("sim-result");
+        resBox.style.display = "block";
+        resBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+</script>
+
+</body>
+</html>
